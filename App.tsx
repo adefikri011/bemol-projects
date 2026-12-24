@@ -12,7 +12,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { RootNavigator } from './src/navigation/RootNavigator';
 import type { BootDestination } from './src/navigation/types';
-import { resolveBootDestination } from './src/utils/boot';
+import { resolveInitialRoute } from './src/features/onboarding/storage/onboardingStorage';
 
 // Keep the native splash visible until fonts are ready AND the custom animated
 // SplashScreen has mounted and reported its first layout.
@@ -43,13 +43,13 @@ export default function App() {
   // Run auth/onboarding check in parallel with font loading + splash timeline.
   useEffect(() => {
     let active = true;
-    resolveBootDestination()
+    resolveInitialRoute()
       .then((destination) => {
         if (active) setBootDestination(destination);
       })
       .catch((error: unknown) => {
         console.error('Unable to resolve the app boot destination.', error);
-        if (active) setBootDestination('Onboarding');
+        if (active) setBootDestination('Auth');
       });
     return () => {
       active = false;
