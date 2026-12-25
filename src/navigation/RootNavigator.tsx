@@ -6,7 +6,9 @@ import {
 } from '@react-navigation/native-stack';
 
 import { MitraHomeScreen } from '../screens/MitraHomeScreen';
-import { AuthScreen } from '../screens/AuthScreen';
+import { AuthScreen } from '../features/auth/screens/AuthScreen';
+import { ForgotPasswordScreen } from '../features/auth/screens/ForgotPasswordScreen';
+import { OtpVerificationScreen } from '../features/auth/screens/OtpVerificationScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { OwnerHomeScreen } from '../screens/OwnerHomeScreen';
 import { SplashScreen as BemolSplashScreen } from '../screens/SplashScreen';
@@ -92,6 +94,8 @@ export function RootNavigator({
         </Stack.Screen>
         <Stack.Screen name="Onboarding" component={OnboardingScreen} />
         <Stack.Screen name="Auth" component={AuthScreen} />
+        <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+        <Stack.Screen name="OtpVerification" component={OtpVerificationScreen} />
         <Stack.Screen name="OwnerHome" component={OwnerHomeScreen} />
         <Stack.Screen name="MitraHome" component={MitraHomeScreen} />
         <Stack.Screen name="UiKitPreview" component={UiKitPreviewScreen} />
