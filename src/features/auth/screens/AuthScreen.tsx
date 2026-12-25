@@ -17,12 +17,8 @@ import { SocialAuthButton } from '../components/SocialAuthButton';
 import { useLoginForm } from '../hooks/useLoginForm';
 import { useRegisterForm } from '../hooks/useRegisterForm';
 import type { AuthTab } from '../types';
-import { getAuthSession, saveAuthSession } from '../storage/authSessionStorage';
-import {
-  getSelectedRole,
-  hasCompletedInitialSetup,
-  saveSelectedRole,
-} from '../../setup/storage/setupStorage';
+import type { LoginResult } from '../hooks/useLoginForm';
+import type { RegisterResult } from '../hooks/useRegisterForm';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Auth'>;
 
@@ -40,31 +36,22 @@ export function AuthScreen({ navigation }: Props) {
     return () => { active = false; };
   }, []);
 
-  const loginSubmit = useCallback(async () => {
-    try {
-      const [session, setupComplete, selectedRole] = await Promise.all([
-        getAuthSession(),
-        hasCompletedInitialSetup(),
-        getSelectedRole(),
-      ]);
-      const role = selectedRole ?? session?.role ?? 'owner';
-      await saveAuthSession(role);
-      await saveSelectedRole(role);
-      if (setupComplete) {
-        navigation.replace(role === 'owner' ? 'OwnerHome' : 'MitraHome');
-      } else {
-        navigation.replace('RoleSelection', { initialRole: role });
-      }
-    } catch (error: unknown) {
-      console.error('Unable to complete local login.', error);
-      Alert.alert('Belum bisa masuk', 'Terjadi kendala saat menyiapkan akun. Silakan coba lagi.');
+  const loginSubmit = useCallback(({ role, profile }: LoginResult) => {
+    if (profile?.has_completed_setup) {
+      navigation.replace(role === 'owner' ? 'OwnerHome' : 'MitraHome');
+    } else {
+      navigation.replace('RoleSelection', { initialRole: role });
     }
   }, [navigation]);
-  const registerSubmit = useCallback((state: { phone: string }) => {
-    navigation.navigate('OtpVerification', {
-      target: `+62 ${state.phone}`,
-      flow: 'register',
-    });
+  const registerSubmit = useCallback(({ hasSession, role }: RegisterResult) => {
+    if (hasSession) {
+      navigation.replace('RoleSelection', { initialRole: role });
+      return;
+    }
+    Alert.alert(
+      'Verifikasi email',
+      'Akun berhasil dibuat. Periksa email Anda dan verifikasi alamat email sebelum masuk.',
+    );
   }, [navigation]);
   const login = useLoginForm(loginSubmit);
   const register = useRegisterForm(registerSubmit);
@@ -161,11 +148,19 @@ export function AuthScreen({ navigation }: Props) {
                 secureTextEntry
                 password
               />
-              <AuthPrimaryButton label="Lanjutkan" onPress={login.submit} reduceMotion={reduceMotion} />
+              <AuthPrimaryButton
+                label="Lanjutkan"
+                onPress={login.submit}
+                reduceMotion={reduceMotion}
+                loading={login.isSubmitting}
+              />
               <View style={styles.dividerRow}>
                 <View style={styles.line} /><Text allowFontScaling={false} style={styles.or}>atau</Text><View style={styles.line} />
               </View>
-              <SocialAuthButton label="Lanjutkan dengan Google" onPress={() => Alert.alert('Google', 'Tombol Google siap dihubungkan.')} />
+              <SocialAuthButton
+                label="Lanjutkan dengan Google"
+                onPress={() => Alert.alert('Google', 'Masuk dengan Google akan tersedia di pembaruan berikutnya.')}
+              />
               <View style={styles.promptRow}>
                 <Text allowFontScaling={false} style={styles.prompt}>Belum punya akun? </Text>
                 <Pressable onPress={() => setTab('register')}>
@@ -213,11 +208,15 @@ export function AuthScreen({ navigation }: Props) {
               </Pressable>
               {!!register.errors.acceptedTerms && <Text allowFontScaling={false} style={styles.error}>{register.errors.acceptedTerms}</Text>}
               <AuthPrimaryButton label="Daftar Sekarang"
-                onPress={register.submit} reduceMotion={reduceMotion} />
+                onPress={register.submit} reduceMotion={reduceMotion}
+                loading={register.isSubmitting} />
               <View style={styles.dividerRow}>
                 <View style={styles.line} /><Text allowFontScaling={false} style={styles.or}>atau</Text><View style={styles.line} />
               </View>
-              <SocialAuthButton label="Daftar dengan Google" onPress={() => Alert.alert('Google', 'Tombol Google siap dihubungkan.')} />
+              <SocialAuthButton
+                label="Daftar dengan Google"
+                onPress={() => Alert.alert('Google', 'Masuk dengan Google akan tersedia di pembaruan berikutnya.')}
+              />
               <View style={styles.promptRow}>
                 <Text allowFontScaling={false} style={styles.prompt}>Sudah punya akun? </Text>
                 <Pressable onPress={() => setTab('login')}><Text allowFontScaling={false} style={styles.promptLink}>Masuk</Text></Pressable>

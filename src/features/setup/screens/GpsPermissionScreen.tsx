@@ -12,6 +12,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fontFamilies } from '../../../theme';
+import { useAuth } from '../../auth/context/AuthProvider';
 import type { RootStackParamList } from '../../../navigation/types';
 import { ManualCitySheet } from '../components/ManualCitySheet';
 import { GpsHeroStage } from '../components/GpsHeroStage';
@@ -27,24 +28,22 @@ type Props = NativeStackScreenProps<RootStackParamList, 'GpsPermission'>;
 export function GpsPermissionScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const role = route.params.role;
+  const { user, updateProfile } = useAuth();
   const reduceMotion = useReducedMotion();
   const finish = useCallback(
     (selectedRole: 'owner' | 'mitra') => {
-      navigation.reset({
-        index: 0,
-        routes: [{ name: selectedRole === 'owner' ? 'OwnerHome' : 'MitraHome' }],
-      });
+      navigation.replace(selectedRole === 'owner' ? 'OwnerHome' : 'MitraHome');
     },
     [navigation],
   );
-  const location = useLocationSetup(role, finish);
+  const location = useLocationSetup(role, finish, user, updateProfile);
 
   return (
     <View style={styles.root}>
       <StatusBar style="dark" />
       <SetupHeader
         step={2}
-        onBack={() => navigation.goBack()}
+        onBack={() => navigation.replace('RoleSelection', { initialRole: role })}
         onLater={() => location.setManualSheetVisible(true)}
       />
       <ScrollView

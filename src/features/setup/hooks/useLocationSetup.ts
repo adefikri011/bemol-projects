@@ -1,13 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import * as Location from 'expo-location';
+import type { User } from '@supabase/supabase-js';
 
 import { completeInitialSetup } from '../storage/setupStorage';
+import {
+  syncLocalSetupCache,
+  upsertProfileSetup,
+  type UserProfile,
+} from '../../../services/profileService';
 import type { SetupRole } from '../types';
 
 export function useLocationSetup(
   role: SetupRole,
   onComplete: (role: SetupRole) => void,
+  user: User | null,
+  updateProfile: (profile: UserProfile) => void,
 ) {
   const [isRequesting, setIsRequesting] = useState(false);
   const [isManualSheetVisible, setManualSheetVisible] = useState(false);
@@ -24,7 +32,19 @@ export function useLocationSetup(
   const finish = useCallback(
     async (location: { mode: 'gps' | 'manual'; city?: string; granted: boolean }) => {
       try {
-        await completeInitialSetup(role, location);
+        if (user) {
+          const profile = await upsertProfileSetup(user.id, {
+            role,
+            location_mode: location.mode,
+            manual_city: location.city ?? null,
+            location_granted: location.granted,
+            has_completed_setup: true,
+          });
+          await syncLocalSetupCache(profile);
+          updateProfile(profile);
+        } else {
+          await completeInitialSetup(role, location);
+        }
         if (mounted.current) onComplete(role);
       } catch (error: unknown) {
         console.error('Unable to save the initial setup preference.', error);
@@ -36,7 +56,7 @@ export function useLocationSetup(
         }
       }
     },
-    [onComplete, role],
+    [onComplete, role, updateProfile, user],
   );
 
   const requestGps = useCallback(async () => {

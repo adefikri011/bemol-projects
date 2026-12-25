@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { SignOutButton } from '../features/auth/components/SignOutButton';
 import { colors, fontFamilies, radius, spacing } from '../theme';
 
 /**
@@ -23,6 +24,7 @@ export function MitraHomeScreen() {
         <Text allowFontScaling={false} style={styles.caption}>
           03.1 · Mode Mitra
         </Text>
+        <SignOutButton dark />
       </View>
     </SafeAreaView>
   );

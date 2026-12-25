@@ -8,7 +8,7 @@ export type RootStackParamList = {
   Onboarding: undefined;
   Auth: undefined;
   ForgotPassword: undefined;
-  OtpVerification: { target: string; flow?: 'register' | 'password-reset' } | undefined;
+  OtpVerification: { target: string } | undefined;
   RoleSelection: { initialRole?: SetupRole } | undefined;
   GpsPermission: { role: SetupRole };
   OwnerHome: undefined;

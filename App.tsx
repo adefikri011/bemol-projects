@@ -11,6 +11,7 @@ import {
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { RootNavigator } from './src/navigation/RootNavigator';
+import { AuthProvider } from './src/features/auth/context/AuthProvider';
 import type { BootDestination } from './src/navigation/types';
 import { resolveInitialRoute } from './src/features/onboarding/storage/onboardingStorage';
 
@@ -72,10 +73,12 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <RootNavigator
-        bootDestination={bootDestination}
-        onSplashLayout={handleSplashLayout}
-      />
+      <AuthProvider>
+        <RootNavigator
+          bootDestination={bootDestination}
+          onSplashLayout={handleSplashLayout}
+        />
+      </AuthProvider>
     </SafeAreaProvider>
   );
 }

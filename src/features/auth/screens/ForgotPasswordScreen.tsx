@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AccessibilityInfo, KeyboardAvoidingView, Platform, ScrollView, StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Alert, KeyboardAvoidingView, Platform, ScrollView, StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,6 +9,8 @@ import { authColors as colors, authSpacing } from '../theme';
 import { AuthHeader } from '../components/AuthHeader';
 import { AuthTextField } from '../components/AuthTextField';
 import { AuthPrimaryButton } from '../components/AuthPrimaryButton';
+import { friendlyAuthError } from '../../../services/profileService';
+import { supabase } from '../../../lib/supabase';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'ForgotPassword'>;
 
@@ -17,6 +19,7 @@ export function ForgotPasswordScreen({ navigation }: Props) {
   const { height: windowHeight } = useWindowDimensions();
   const [target, setTarget] = useState('');
   const [error, setError] = useState<string>();
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
   useEffect(() => {
     let active = true;
@@ -25,13 +28,30 @@ export function ForgotPasswordScreen({ navigation }: Props) {
       .catch(() => undefined);
     return () => { active = false; };
   }, []);
-  const submit = () => {
-    if (!target.trim()) {
-      setError('Email atau nomor WhatsApp wajib diisi.');
+  const submit = async () => {
+    const email = target.trim().toLowerCase();
+    if (!email) {
+      setError('Email wajib diisi.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError('Masukkan email yang valid untuk mengatur ulang kata sandi.');
       return;
     }
     setError(undefined);
-    navigation.navigate('OtpVerification', { target: target.trim(), flow: 'password-reset' });
+    setIsSubmitting(true);
+    try {
+      const { error: requestError } = await supabase.auth.resetPasswordForEmail(email);
+      if (requestError) throw requestError;
+      Alert.alert(
+        'Periksa email Anda',
+        'Jika email terdaftar, tautan untuk mengatur ulang kata sandi akan segera dikirim.',
+      );
+    } catch (requestError: unknown) {
+      setError(friendlyAuthError(requestError));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
   return (
     <View style={styles.root}>
@@ -57,12 +77,14 @@ export function ForgotPasswordScreen({ navigation }: Props) {
         >
           <Text allowFontScaling={false} style={styles.title}>Atur ulang kata sandi</Text>
           <Text allowFontScaling={false} style={styles.subtitle}>
-            Masukkan email atau WhatsApp terdaftar untuk menerima kode verifikasi.
+            Masukkan email terdaftar untuk menerima tautan pengaturan ulang kata sandi.
           </Text>
-          <AuthTextField label="Email atau Nomor WhatsApp" value={target}
-            placeholder="nama@email.com atau 0812..." onChangeText={(value) => { setTarget(value); setError(undefined); }}
+          <AuthTextField label="Email" value={target}
+            placeholder="nama@email.com" keyboardType="email-address" autoCapitalize="none"
+            onChangeText={(value) => { setTarget(value); setError(undefined); }}
             error={error} />
-          <AuthPrimaryButton label="Kirim Kode Verifikasi" onPress={submit} reduceMotion={reduceMotion} />
+          <AuthPrimaryButton label="Kirim Tautan Reset" onPress={submit}
+            reduceMotion={reduceMotion} loading={isSubmitting} />
         </ScrollView>
       </KeyboardAvoidingView>
     </View>

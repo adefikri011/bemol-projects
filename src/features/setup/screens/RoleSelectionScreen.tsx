@@ -34,7 +34,7 @@ export function RoleSelectionScreen({ navigation, route }: Props) {
     async (role: SetupRole) => {
       try {
         await saveSelectedRole(role);
-        navigation.navigate('GpsPermission', { role });
+        navigation.replace('GpsPermission', { role });
       } catch (error: unknown) {
         console.error('Unable to save the selected account role.', error);
         Alert.alert('Peran belum tersimpan', 'Silakan coba lagi untuk melanjutkan.');

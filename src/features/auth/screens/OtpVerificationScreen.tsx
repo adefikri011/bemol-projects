@@ -10,8 +10,6 @@ import { AuthHeader } from '../components/AuthHeader';
 import { OtpCodeInput } from '../components/OtpCodeInput';
 import { AuthPrimaryButton } from '../components/AuthPrimaryButton';
 import { useOtpInput } from '../hooks/useOtpInput';
-import { saveAuthSession } from '../storage/authSessionStorage';
-import { saveSelectedRole } from '../../setup/storage/setupStorage';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'OtpVerification'>;
 
@@ -26,19 +24,11 @@ export function OtpVerificationScreen({ route, navigation }: Props) {
       .catch(() => undefined);
     return () => { active = false; };
   }, []);
-  const otp = useOtpInput(async (code) => {
-    if (route.params?.flow === 'register') {
-      try {
-        await saveAuthSession('owner');
-        await saveSelectedRole('owner');
-        navigation.replace('RoleSelection', { initialRole: 'owner' });
-      } catch (error: unknown) {
-        console.error('Unable to create the local account session.', error);
-        Alert.alert('Pendaftaran belum selesai', 'Silakan coba verifikasi kembali.');
-      }
-      return;
-    }
-    Alert.alert('Kode diterima', `Kode ${code} valid secara lokal.`);
+  const otp = useOtpInput(() => {
+    Alert.alert(
+      'Verifikasi email',
+      'Gunakan tautan verifikasi yang dikirim ke email Anda. Kode OTP tidak digunakan untuk alur ini.',
+    );
   });
   const complete = digitsCount(otp.digits) === 6;
   const target = route.params?.target ?? 'email atau WhatsApp terdaftar';

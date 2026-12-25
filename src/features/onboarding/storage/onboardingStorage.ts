@@ -1,35 +1,43 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { getAuthSession, saveAuthSession, type StoredAuthSession } from '../../auth/storage/authSessionStorage';
+import type { StoredAuthSession } from '../../auth/storage/authSessionStorage';
 import {
   getSelectedRole,
   hasCompletedInitialSetup,
   saveSelectedRole,
 } from '../../setup/storage/setupStorage';
+import {
+  clearLocalSetupCache,
+  getProfile,
+  PROFILE_CACHE_USER_ID_KEY,
+  syncLocalSetupCache,
+} from '../../../services/profileService';
 import type { LaunchDestination } from '../types';
+import { supabase } from '../../../lib/supabase';
 
 export const ONBOARDING_SEEN_KEY = '@bemol/has_seen_onboarding';
 export { AUTH_SESSION_KEY } from '../../auth/storage/authSessionStorage';
 
-const LEGACY_SESSION_ROLE_KEY = '@bemol/session_role';
 const LEGACY_ONBOARDING_KEY = '@bemol/onboarding_completed';
 
 export type StoredSession = StoredAuthSession;
 
 export async function getStoredSession(): Promise<StoredSession | null> {
-  const [storedSession, legacyRole] = await Promise.all([
-    getAuthSession(),
-    AsyncStorage.getItem(LEGACY_SESSION_ROLE_KEY),
-  ]);
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  if (!data.session) return null;
 
-  if (storedSession) return storedSession;
-  if (legacyRole === 'owner' || legacyRole === 'mitra') {
-    const migratedSession: StoredSession = { role: legacyRole };
-    await saveAuthSession(migratedSession.role);
-    await AsyncStorage.removeItem(LEGACY_SESSION_ROLE_KEY);
-    return migratedSession;
-  }
-  return null;
+  const { role } = data.session.user.user_metadata;
+  const cacheUserId = await AsyncStorage.getItem(PROFILE_CACHE_USER_ID_KEY);
+  const cachedRole =
+    cacheUserId === data.session.user.id ? await getSelectedRole() : null;
+  return {
+    userId: data.session.user.id,
+    role:
+      role === 'owner' || role === 'mitra'
+        ? role
+        : cachedRole ?? 'owner',
+  };
 }
 
 export async function markOnboardingSeen(): Promise<void> {
@@ -42,21 +50,41 @@ export async function resetOnboardingFlag(): Promise<void> {
 
 export async function resolveInitialRoute(): Promise<LaunchDestination> {
   try {
-    const [session, hasSeen, legacySeen, setupComplete] = await Promise.all([
+    const [session, hasSeen, legacySeen, setupComplete, cachedRole, cacheUserId] = await Promise.all([
       getStoredSession(),
       AsyncStorage.getItem(ONBOARDING_SEEN_KEY),
       AsyncStorage.getItem(LEGACY_ONBOARDING_KEY),
       hasCompletedInitialSetup(),
+      getSelectedRole(),
+      AsyncStorage.getItem(PROFILE_CACHE_USER_ID_KEY),
     ]);
 
     if (session) {
-      const savedRole = await getSelectedRole();
-      if (!setupComplete) {
-        if (!savedRole) await saveSelectedRole(session.role);
+      const cacheMatchesUser = cacheUserId === session.userId;
+      const hasCurrentUserSetup = setupComplete && cacheMatchesUser;
+      const currentUserRole = cacheMatchesUser ? cachedRole : null;
+      try {
+        const profile = await getProfile(session.userId);
+        if (profile) {
+          await syncLocalSetupCache(profile);
+          return profile.has_completed_setup
+            ? profile.role === 'owner'
+              ? 'OwnerHome'
+              : 'MitraHome'
+            : 'RoleSelection';
+        }
+      } catch (error: unknown) {
+        console.warn('Unable to refresh the cached profile during launch.', error);
+      }
+
+      if (!cacheMatchesUser) {
+        await clearLocalSetupCache();
+      }
+      if (!hasCurrentUserSetup) {
+        if (!currentUserRole) await saveSelectedRole(session.role);
         return 'RoleSelection';
       }
-      const role = savedRole ?? session.role;
-      if (role !== session.role) await saveAuthSession(role);
+      const role = currentUserRole ?? session.role;
       return role === 'owner' ? 'OwnerHome' : 'MitraHome';
     }
 

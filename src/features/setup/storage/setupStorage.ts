@@ -1,6 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { saveAuthSession } from '../../auth/storage/authSessionStorage';
 import type { LocationPreference, SetupRole } from '../types';
 
 export const INITIAL_SETUP_DONE_KEY = '@bemol/has_completed_initial_setup';
@@ -59,7 +58,6 @@ export async function completeInitialSetup(
     [USER_ROLE_KEY, role],
     [LOCATION_PREF_KEY, JSON.stringify(location)],
   ]);
-  await saveAuthSession(role);
 }
 
 export async function resetInitialSetupFlag(): Promise<void> {
