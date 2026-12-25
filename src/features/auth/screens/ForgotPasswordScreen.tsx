@@ -31,7 +31,7 @@ export function ForgotPasswordScreen({ navigation }: Props) {
       return;
     }
     setError(undefined);
-    navigation.navigate('OtpVerification', { target: target.trim() });
+    navigation.navigate('OtpVerification', { target: target.trim(), flow: 'password-reset' });
   };
   return (
     <View style={styles.root}>

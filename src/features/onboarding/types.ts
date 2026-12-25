@@ -1,6 +1,11 @@
 import type { ImageSourcePropType } from 'react-native';
 
-export type LaunchDestination = 'Onboarding' | 'Auth' | 'OwnerHome' | 'MitraHome';
+export type LaunchDestination =
+  | 'Onboarding'
+  | 'Auth'
+  | 'RoleSelection'
+  | 'OwnerHome'
+  | 'MitraHome';
 
 export interface OnboardingSlideItem {
   id: string;

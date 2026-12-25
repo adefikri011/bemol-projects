@@ -1,48 +1,31 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { getAuthSession, saveAuthSession, type StoredAuthSession } from '../../auth/storage/authSessionStorage';
+import {
+  getSelectedRole,
+  hasCompletedInitialSetup,
+  saveSelectedRole,
+} from '../../setup/storage/setupStorage';
 import type { LaunchDestination } from '../types';
 
 export const ONBOARDING_SEEN_KEY = '@bemol/has_seen_onboarding';
-export const AUTH_SESSION_KEY = '@bemol/auth_session';
+export { AUTH_SESSION_KEY } from '../../auth/storage/authSessionStorage';
 
 const LEGACY_SESSION_ROLE_KEY = '@bemol/session_role';
 const LEGACY_ONBOARDING_KEY = '@bemol/onboarding_completed';
 
-export interface StoredSession {
-  role: 'owner' | 'mitra';
-}
-
-function parseSession(value: string | null): StoredSession | null {
-  if (!value) return null;
-
-  try {
-    const parsed: unknown = JSON.parse(value);
-    if (
-      typeof parsed === 'object' &&
-      parsed !== null &&
-      'role' in parsed &&
-      (parsed.role === 'owner' || parsed.role === 'mitra')
-    ) {
-      return { role: parsed.role };
-    }
-  } catch (error: unknown) {
-    console.warn('Stored auth session is invalid JSON.', error);
-  }
-
-  return null;
-}
+export type StoredSession = StoredAuthSession;
 
 export async function getStoredSession(): Promise<StoredSession | null> {
   const [storedSession, legacyRole] = await Promise.all([
-    AsyncStorage.getItem(AUTH_SESSION_KEY),
+    getAuthSession(),
     AsyncStorage.getItem(LEGACY_SESSION_ROLE_KEY),
   ]);
 
-  const session = parseSession(storedSession);
-  if (session) return session;
+  if (storedSession) return storedSession;
   if (legacyRole === 'owner' || legacyRole === 'mitra') {
     const migratedSession: StoredSession = { role: legacyRole };
-    await AsyncStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(migratedSession));
+    await saveAuthSession(migratedSession.role);
     await AsyncStorage.removeItem(LEGACY_SESSION_ROLE_KEY);
     return migratedSession;
   }
@@ -59,13 +42,23 @@ export async function resetOnboardingFlag(): Promise<void> {
 
 export async function resolveInitialRoute(): Promise<LaunchDestination> {
   try {
-    const [session, hasSeen, legacySeen] = await Promise.all([
+    const [session, hasSeen, legacySeen, setupComplete] = await Promise.all([
       getStoredSession(),
       AsyncStorage.getItem(ONBOARDING_SEEN_KEY),
       AsyncStorage.getItem(LEGACY_ONBOARDING_KEY),
+      hasCompletedInitialSetup(),
     ]);
 
-    if (session) return session.role === 'owner' ? 'OwnerHome' : 'MitraHome';
+    if (session) {
+      const savedRole = await getSelectedRole();
+      if (!setupComplete) {
+        if (!savedRole) await saveSelectedRole(session.role);
+        return 'RoleSelection';
+      }
+      const role = savedRole ?? session.role;
+      if (role !== session.role) await saveAuthSession(role);
+      return role === 'owner' ? 'OwnerHome' : 'MitraHome';
+    }
 
     if (hasSeen === 'true' || legacySeen === 'true') {
       if (hasSeen !== 'true') await markOnboardingSeen();

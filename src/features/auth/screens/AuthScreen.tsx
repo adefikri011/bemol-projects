@@ -17,6 +17,12 @@ import { SocialAuthButton } from '../components/SocialAuthButton';
 import { useLoginForm } from '../hooks/useLoginForm';
 import { useRegisterForm } from '../hooks/useRegisterForm';
 import type { AuthTab } from '../types';
+import { getAuthSession, saveAuthSession } from '../storage/authSessionStorage';
+import {
+  getSelectedRole,
+  hasCompletedInitialSetup,
+  saveSelectedRole,
+} from '../../setup/storage/setupStorage';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Auth'>;
 
@@ -34,11 +40,31 @@ export function AuthScreen({ navigation }: Props) {
     return () => { active = false; };
   }, []);
 
-  const loginSubmit = useCallback(() => {
-    Alert.alert('Berhasil', 'Validasi login UI sudah diterima.');
-  }, []);
-  const registerSubmit = useCallback(() => {
-    navigation.navigate('OtpVerification', { target: 'Nomor WhatsApp terdaftar' });
+  const loginSubmit = useCallback(async () => {
+    try {
+      const [session, setupComplete, selectedRole] = await Promise.all([
+        getAuthSession(),
+        hasCompletedInitialSetup(),
+        getSelectedRole(),
+      ]);
+      const role = selectedRole ?? session?.role ?? 'owner';
+      await saveAuthSession(role);
+      await saveSelectedRole(role);
+      if (setupComplete) {
+        navigation.replace(role === 'owner' ? 'OwnerHome' : 'MitraHome');
+      } else {
+        navigation.replace('RoleSelection', { initialRole: role });
+      }
+    } catch (error: unknown) {
+      console.error('Unable to complete local login.', error);
+      Alert.alert('Belum bisa masuk', 'Terjadi kendala saat menyiapkan akun. Silakan coba lagi.');
+    }
+  }, [navigation]);
+  const registerSubmit = useCallback((state: { phone: string }) => {
+    navigation.navigate('OtpVerification', {
+      target: `+62 ${state.phone}`,
+      flow: 'register',
+    });
   }, [navigation]);
   const login = useLoginForm(loginSubmit);
   const register = useRegisterForm(registerSubmit);
@@ -126,6 +152,15 @@ export function AuthScreen({ navigation }: Props) {
                   leading={<Mail size={17} color={colors.secondary} />}
                 />
               )}
+              <AuthTextField
+                label="Kata Sandi"
+                value={login.values.password}
+                placeholder="Masukkan kata sandi"
+                onChangeText={(value) => login.setValue('password', value)}
+                error={login.errors.password}
+                secureTextEntry
+                password
+              />
               <AuthPrimaryButton label="Lanjutkan" onPress={login.submit} reduceMotion={reduceMotion} />
               <View style={styles.dividerRow}>
                 <View style={styles.line} /><Text allowFontScaling={false} style={styles.or}>atau</Text><View style={styles.line} />

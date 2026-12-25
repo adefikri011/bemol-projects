@@ -13,6 +13,8 @@ import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { OwnerHomeScreen } from '../screens/OwnerHomeScreen';
 import { SplashScreen as BemolSplashScreen } from '../screens/SplashScreen';
 import { UiKitPreviewScreen } from '../screens/UiKitPreviewScreen';
+import { RoleSelectionScreen } from '../features/setup/screens/RoleSelectionScreen';
+import { GpsPermissionScreen } from '../features/setup/screens/GpsPermissionScreen';
 import { colors } from '../theme';
 import type { BootDestination, RootStackParamList } from './types';
 
@@ -96,6 +98,8 @@ export function RootNavigator({
         <Stack.Screen name="Auth" component={AuthScreen} />
         <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
         <Stack.Screen name="OtpVerification" component={OtpVerificationScreen} />
+        <Stack.Screen name="RoleSelection" component={RoleSelectionScreen} />
+        <Stack.Screen name="GpsPermission" component={GpsPermissionScreen} />
         <Stack.Screen name="OwnerHome" component={OwnerHomeScreen} />
         <Stack.Screen name="MitraHome" component={MitraHomeScreen} />
         <Stack.Screen name="UiKitPreview" component={UiKitPreviewScreen} />

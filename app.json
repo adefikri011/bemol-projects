@@ -32,6 +32,12 @@
     "plugins": [
       "expo-font",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "BEMOL menggunakan lokasi Anda untuk menemukan bengkel dan bantuan darurat terdekat."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#141416"
